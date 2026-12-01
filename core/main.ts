@@ -8,11 +8,29 @@ import { BillingGuard } from './billing.ts';
 import { ModuleLoader } from './module-loader.ts';
 import { startServer } from './server.ts';
 import { Agent } from './agent.ts';
-import { scopedStorage } from './storage.ts';
+import { scopedStorage, type Storage } from './storage.ts';
+import { SupabaseStorage } from './storage-supabase.ts';
 
 const bus = new EventBus();
-// DATA_DIR lets tests use a separate folder so they never touch your real data.
-const storage = new LocalFileStorage(process.env.DATA_DIR ?? join(ROOT, 'data'));
+// Storage: Supabase (cloud) when its keys are in .env, otherwise local files.
+// STORAGE=local forces local files; DATA_DIR picks the folder (tests use both, so they never touch real data).
+const local = new LocalFileStorage(process.env.DATA_DIR ?? join(ROOT, 'data'));
+let storage: Storage = local;
+if (process.env.STORAGE !== 'local' && process.env.SUPABASE_URL && process.env.SUPABASE_SECRET_KEY) {
+  const cloud = new SupabaseStorage(process.env.SUPABASE_URL, process.env.SUPABASE_SECRET_KEY, local);
+  try {
+    await cloud.check();
+    storage = cloud;
+    console.log('[storage] using Supabase (cloud)');
+  } catch (err) {
+    // Don't silently fall back: writing locally while you think it's in the cloud would split your data.
+    console.error('[storage] Supabase is set up in .env but not reachable:', (err as Error).message);
+    console.error('[storage] Fix it (did you run supabase/schema.sql?), or start with STORAGE=local.');
+    process.exit(1);
+  }
+} else {
+  console.log('[storage] using local files in data/');
+}
 const billing = new BillingGuard(bus);
 const loader = new ModuleLoader(bus, storage);
 

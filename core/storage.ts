@@ -1,6 +1,7 @@
-// Where modules keep their data.
-// Right now: JSON files in the data/ folder (for building and testing).
-// Phase 1: a Supabase driver with the same two functions, so modules don't change at all.
+// Where modules keep their data. Two interchangeable drivers with the same two functions:
+// - SupabaseStorage (storage-supabase.ts): the cloud - used when the Supabase keys are in .env
+// - LocalFileStorage (below): JSON files in data/ - used for tests, or if Supabase isn't set up
+// Modules never know which one they're using.
 
 import { mkdir, readFile, writeFile, rename } from 'node:fs/promises';
 import { join } from 'node:path';

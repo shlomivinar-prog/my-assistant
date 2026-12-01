@@ -1,0 +1,38 @@
+:root {
+  --bg: #f4f5f8;
+  --card: #ffffff;
+  --text: #1c2233;
+  --muted: #667085;
+  --accent: #1f2a44;
+  --ok: #1a7f4b;
+  --warn: #b26b00;
+  --bad: #b42318;
+  --border: #e3e6ee;
+  color-scheme: light dark;
+}
+@media (prefers-color-scheme: dark) {
+  :root { --bg: #11141c; --card: #1a1f2b; --text: #e8eaf0; --muted: #9aa3b5; --accent: #8fa8ff; --border: #2a3142; }
+}
+* { box-sizing: border-box; }
+body { margin: 0; font-family: system-ui, "Segoe UI", Arial, sans-serif; background: var(--bg); color: var(--text); }
+header { display: flex; align-items: center; justify-content: space-between; padding: 14px 18px; background: var(--card); border-bottom: 1px solid var(--border); }
+h1 { font-size: 1.2rem; margin: 0; }
+h2 { font-size: 1rem; margin: 0 0 10px; }
+main { max-width: 640px; margin: 0 auto; padding: 14px; display: grid; gap: 14px; }
+.card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 14px; }
+.banner { background: #fff4e5; color: #7a4a00; border: 1px solid #f5c27a; border-radius: 10px; padding: 10px 12px; }
+.small { color: var(--muted); font-size: 0.85rem; }
+ul { list-style: none; margin: 0; padding: 0; }
+.row { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--border); }
+.row:last-child { border-bottom: 0; }
+form { display: flex; gap: 8px; margin-bottom: 8px; }
+input[type="text"], input:not([type]) { flex: 1; padding: 10px; border-radius: 8px; border: 1px solid var(--border); background: var(--bg); color: var(--text); font-size: 1rem; }
+button { padding: 8px 12px; border-radius: 8px; border: 0; background: var(--accent); color: #fff; font-size: 0.95rem; cursor: pointer; margin-inline-start: 4px; }
+button.ghost { background: transparent; color: var(--muted); border: 1px solid var(--border); }
+button:disabled { opacity: 0.4; cursor: default; }
+input[type="checkbox"] { width: 20px; height: 20px; }
+.pill { font-size: 0.75rem; padding: 2px 8px; border-radius: 999px; background: var(--border); color: var(--muted); }
+.pill.ok { background: #e3f4ea; color: var(--ok); }
+.pill.warn { background: #fff4e5; color: var(--warn); }
+.pill.bad { background: #fde8e6; color: var(--bad); }
+.done { text-decoration: line-through; color: var(--muted); }

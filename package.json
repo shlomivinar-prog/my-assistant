@@ -1,0 +1,19 @@
+{
+  "name": "my-assistant",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Personal AI assistant: Vanessa (assistant) and Mark (project manager). Modular core + plug-in modules.",
+  "scripts": {
+    "start": "node --env-file-if-exists=.env core/main.ts",
+    "dev": "node --watch --env-file-if-exists=.env core/main.ts",
+    "check": "tsc"
+  },
+  "engines": {
+    "node": ">=24"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "typescript": "^5.9.0"
+  }
+}

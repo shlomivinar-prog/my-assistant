@@ -1,0 +1,15 @@
+# Secrets - NEVER upload
+.env
+*.secret.json
+client_secret*.json
+
+# Local data (will move to Supabase)
+data/
+
+# Installed libraries
+node_modules/
+
+# Junk
+*.log
+.DS_Store
+Thumbs.db

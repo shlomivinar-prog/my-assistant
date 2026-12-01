@@ -1,0 +1,91 @@
+// The small web server: shows the app screen and answers the app's requests.
+//
+//   /                          -> the app screen (apps/pwa)
+//   GET  /api/status           -> is everything OK? is AI paused for credit?
+//   GET  /api/modules          -> list of modules and their state
+//   POST /api/modules/<name>   -> {"enabled": true|false} switch a module on/off
+//   ANY  /api/m/<module>/<path> -> handled by that module
+
+import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
+import { readFile } from 'node:fs/promises';
+import { join, normalize, extname, sep } from 'node:path';
+import { ROOT, loadModels } from './config.ts';
+import type { ModuleLoader } from './module-loader.ts';
+import type { BillingGuard } from './billing.ts';
+
+const PWA_DIR = join(ROOT, 'apps', 'pwa');
+const MIME: Record<string, string> = {
+  '.html': 'text/html; charset=utf-8',
+  '.js': 'text/javascript; charset=utf-8',
+  '.css': 'text/css; charset=utf-8',
+  '.json': 'application/json',
+  '.webmanifest': 'application/manifest+json',
+  '.svg': 'image/svg+xml',
+  '.png': 'image/png',
+};
+
+function sendJson(res: ServerResponse, status: number, body: unknown): void {
+  res.writeHead(status, { 'content-type': 'application/json; charset=utf-8' });
+  res.end(JSON.stringify(body));
+}
+
+async function readBody(req: IncomingMessage): Promise<any> {
+  // Collect raw bytes first, then decode once - so Hebrew letters split across chunks stay intact.
+  const chunks: Buffer[] = [];
+  let size = 0;
+  for await (const chunk of req) {
+    size += chunk.length;
+    if (size > 1_000_000) throw new Error('Request too large');
+    chunks.push(chunk as Buffer);
+  }
+  const raw = Buffer.concat(chunks).toString('utf8');
+  return raw ? JSON.parse(raw) : {};
+}
+
+export function startServer(loader: ModuleLoader, billing: BillingGuard, port: number) {
+  const server = createServer(async (req, res) => {
+    const url = new URL(req.url ?? '/', 'http://localhost');
+    const path = url.pathname;
+    const method = req.method ?? 'GET';
+    try {
+      if (path === '/api/status') {
+        return sendJson(res, 200, { ok: true, billing: billing.state, models: await loadModels() });
+      }
+      if (path === '/api/modules' && method === 'GET') {
+        return sendJson(res, 200, await loader.list());
+      }
+      const toggle = path.match(/^\/api\/modules\/([a-z0-9-]+)$/);
+      if (toggle && method === 'POST') {
+        const body = await readBody(req);
+        await loader.setEnabled(toggle[1], !!body.enabled);
+        return sendJson(res, 200, await loader.list());
+      }
+      const modRoute = path.match(/^\/api\/m\/([a-z0-9-]+)\/(.+)$/);
+      if (modRoute) {
+        const handler = loader.route(modRoute[1], method, modRoute[2]);
+        if (!handler) return sendJson(res, 404, { error: 'Module is off or has no such route' });
+        const body = method === 'GET' ? {} : await readBody(req);
+        const out = await handler({ method, path: modRoute[2], query: url.searchParams, body });
+        return sendJson(res, out.status ?? 200, out.body);
+      }
+      if (path.startsWith('/api/')) return sendJson(res, 404, { error: 'Not found' });
+
+      // Static files for the app screen. Block "../" tricks that try to read other folders.
+      const file = normalize(join(PWA_DIR, path === '/' ? 'index.html' : path));
+      if (!file.startsWith(PWA_DIR + sep)) return sendJson(res, 403, { error: 'Forbidden' });
+      try {
+        const data = await readFile(file);
+        res.writeHead(200, { 'content-type': MIME[extname(file)] ?? 'application/octet-stream' });
+        res.end(data);
+      } catch {
+        sendJson(res, 404, { error: 'Not found' });
+      }
+    } catch (err) {
+      console.error('[server]', method, path, err);
+      sendJson(res, 500, { error: String((err as Error)?.message ?? err) });
+    }
+  });
+  // Only reachable from this PC for now. Going online happens through Railway later.
+  server.listen(port, '127.0.0.1', () => console.log(`[server] app running at http://localhost:${port}`));
+  return server;
+}

@@ -1,0 +1,7 @@
+{
+  "name": "todo",
+  "version": "0.1.0",
+  "description": "To-do lists that Vanessa can read and update.",
+  "requiresEnv": [],
+  "defaultSettings": {}
+}

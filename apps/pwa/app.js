@@ -1,0 +1,105 @@
+// The app screen's logic. Talks to the backend at /api/...
+
+const $ = (id) => document.getElementById(id);
+
+async function api(path, body) {
+  const res = await fetch(path, body === undefined ? {} : {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify(body),
+  });
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.error ?? res.statusText);
+  return data;
+}
+
+function el(tag, props = {}, ...children) {
+  const node = document.createElement(tag);
+  Object.assign(node, props);
+  node.append(...children);
+  return node;
+}
+
+// ---------- status ----------
+async function refreshStatus() {
+  try {
+    const s = await api('/api/status');
+    const paused = s.billing.status === 'paused';
+    $('status').textContent = paused ? 'AI paused' : 'online';
+    $('status').className = 'pill ' + (paused ? 'warn' : 'ok');
+    $('billing-banner').hidden = !paused;
+  } catch {
+    $('status').textContent = 'offline';
+    $('status').className = 'pill bad';
+  }
+}
+
+// ---------- modules ----------
+async function refreshModules() {
+  const mods = await api('/api/modules');
+  const list = $('module-list');
+  list.replaceChildren();
+  for (const m of mods) {
+    const toggle = el('input', { type: 'checkbox', checked: m.enabled });
+    toggle.addEventListener('change', async () => {
+      toggle.disabled = true;
+      try {
+        await api(`/api/modules/${m.name}`, { enabled: toggle.checked });
+      } catch (e) {
+        alertBox(e.message);
+      }
+      await refreshAll();
+    });
+    const state = el('span', { className: 'pill ' + (m.status === 'running' ? 'ok' : m.status === 'off' ? '' : 'bad'), textContent: m.status });
+    const info = el('div', {}, el('strong', { textContent: m.name }), ' ', state,
+      el('div', { className: 'small', textContent: m.error ? `${m.description} — ${m.error}` : m.description }));
+    list.append(el('li', { className: 'row' }, info, toggle));
+  }
+  $('todo-card').hidden = !mods.some((m) => m.name === 'todo' && m.status === 'running');
+}
+
+// ---------- to-do ----------
+async function refreshTodos() {
+  if ($('todo-card').hidden) return;
+  const items = await api('/api/m/todo/list' + ($('show-done').checked ? '?all=1' : ''));
+  const list = $('todo-list');
+  list.replaceChildren();
+  for (const t of items) {
+    const doneBtn = el('button', { textContent: '✓', title: 'Done', disabled: t.done });
+    doneBtn.addEventListener('click', async () => { await api('/api/m/todo/done', { id: t.id }); refreshTodos(); });
+    const delBtn = el('button', { textContent: '✕', title: 'Delete', className: 'ghost' });
+    delBtn.addEventListener('click', async () => { await api('/api/m/todo/delete', { id: t.id }); refreshTodos(); });
+    const text = el('span', { textContent: t.text, dir: 'auto', className: t.done ? 'done' : '' });
+    list.append(el('li', { className: 'row' }, text, el('span', {}, doneBtn, delBtn)));
+  }
+  if (!items.length) list.append(el('li', { className: 'small', textContent: 'Nothing here yet.' }));
+}
+
+$('todo-form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const input = $('todo-text');
+  try {
+    await api('/api/m/todo/add', { text: input.value });
+    input.value = '';
+    refreshTodos();
+  } catch (err) {
+    alertBox(err.message);
+  }
+});
+$('show-done').addEventListener('change', refreshTodos);
+
+// Simple inline message instead of a pop-up.
+function alertBox(msg) {
+  const b = el('div', { className: 'banner', textContent: msg });
+  document.querySelector('main').prepend(b);
+  setTimeout(() => b.remove(), 5000);
+}
+
+async function refreshAll() {
+  await refreshStatus();
+  await refreshModules();
+  await refreshTodos();
+}
+
+refreshAll();
+setInterval(refreshStatus, 15000);

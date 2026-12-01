@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="he" dir="auto">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>My Assistant</title>
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="icon" href="/icon.svg" type="image/svg+xml">
+  <meta name="theme-color" content="#1f2a44">
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <header>
+    <h1>My Assistant</h1>
+    <span id="status" class="pill">…</span>
+  </header>
+
+  <main>
+    <section id="billing-banner" class="banner" hidden>
+      AI is paused: the API credit is empty. Top up in the Anthropic Console and it will continue.
+    </section>
+
+    <section class="card" id="todo-card" hidden>
+      <h2>To-do</h2>
+      <form id="todo-form">
+        <input id="todo-text" dir="auto" placeholder="Add a to-do… / הוסף משימה…" autocomplete="off" required>
+        <button type="submit">Add</button>
+      </form>
+      <ul id="todo-list"></ul>
+      <label class="small"><input type="checkbox" id="show-done"> show done</label>
+    </section>
+
+    <section class="card">
+      <h2>Modules</h2>
+      <p class="small">Switch features on and off. Changes are saved in config/modules.json.</p>
+      <ul id="module-list"></ul>
+    </section>
+
+    <section class="card">
+      <h2>Chat with Vanessa</h2>
+      <p class="small">Coming in Phase 1, once the Claude connection is added.</p>
+    </section>
+  </main>
+
+  <script src="/app.js" type="module"></script>
+</body>
+</html>

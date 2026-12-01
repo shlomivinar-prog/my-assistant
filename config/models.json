@@ -1,0 +1,10 @@
+{
+  "_comment": "Which AI model plays which role. Change one line to upgrade a role.",
+  "roles": {
+    "vanessa": "claude-fable-5-2",
+    "mark": "claude-fable-5-2",
+    "quick_chat": "claude-opus-5-5",
+    "division_manager": "claude-sonnet-5-5",
+    "worker": "claude-haiku-5-5"
+  }
+}

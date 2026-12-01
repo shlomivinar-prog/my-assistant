@@ -107,6 +107,19 @@ const mod: AssistantModule = {
     drive = new Drive(auth, Number(ctx.settings.maxFileChars ?? 15000));
     calendar = new Calendar(auth);
 
+    // When the reminders module creates a reminder, also put it on the calendar
+    // (if Google is connected and the setting is on). No direct link between the modules - just the event.
+    if (ctx.settings.addRemindersToCalendar !== false) {
+      ctx.bus.on('reminder.created', async (r: { text: string; dueAt: string; repeat: string }) => {
+        if (!(await auth.status()).connected) return;
+        const start = new Date(r.dueAt).toISOString().replace(/\.\d{3}Z$/, 'Z');
+        const end = new Date(Date.parse(r.dueAt) + 15 * 60_000).toISOString().replace(/\.\d{3}Z$/, 'Z');
+        const note = r.repeat !== 'none' ? ` (repeats ${r.repeat}; only the first one is on the calendar)` : '';
+        await calendar.create(`⏰ ${r.text}`, start, end, `Reminder set with Vanessa${note}`);
+        ctx.log('reminder added to calendar');
+      });
+    }
+
     ctx.route('GET', 'status', async () => ({ body: await auth.status() }));
     ctx.route('GET', 'auth/start', () => ({ redirect: auth.startUrl() }));
     ctx.route('GET', 'auth/callback', async (r) => {

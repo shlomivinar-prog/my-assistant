@@ -1,0 +1,9 @@
+{
+  "name": "reminders",
+  "version": "0.1.0",
+  "description": "Reminders at a set time (once, daily or weekly). Shows them in the app; other modules (calendar, phone calls) can listen.",
+  "requiresEnv": [],
+  "defaultSettings": {
+    "checkEverySeconds": 15
+  }
+}

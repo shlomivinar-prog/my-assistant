@@ -57,7 +57,56 @@ async function refreshModules() {
   }
   $('todo-card').hidden = !mods.some((m) => m.name === 'todo' && m.status === 'running');
   $('google-card').hidden = !mods.some((m) => m.name === 'google' && m.status === 'running');
+  $('reminders-card').hidden = !mods.some((m) => m.name === 'reminders' && m.status === 'running');
 }
+
+// ---------- reminders ----------
+const remindersOn = () => !$('reminders-card').hidden;
+const alreadyNotified = new Set(JSON.parse(localStorage.getItem('notified') ?? '[]'));
+
+async function refreshReminders() {
+  if (!remindersOn()) {
+    $('reminder-inbox').hidden = true;
+    return;
+  }
+  const [inbox, upcoming] = await Promise.all([api('/api/m/reminders/inbox'), api('/api/m/reminders/list')]);
+
+  // Due now: big box + a system notification (once per reminder).
+  const box = $('reminder-inbox-list');
+  box.replaceChildren();
+  for (const r of inbox) {
+    const done = el('button', { textContent: 'Done' });
+    done.addEventListener('click', async () => { await api('/api/m/reminders/done', { id: r.id }); refreshReminders(); });
+    const later = el('button', { textContent: 'Snooze 10 min', className: 'ghost' });
+    later.addEventListener('click', async () => { await api('/api/m/reminders/snooze', { id: r.id, minutes: 10 }); refreshReminders(); });
+    const label = el('div', {}, el('strong', { textContent: r.text, dir: 'auto' }),
+      el('div', { className: 'small', textContent: r.when + (r.late ? ' (missed while the app was off)' : '') }));
+    box.append(el('li', { className: 'row' }, label, el('span', {}, done, later)));
+    if (!alreadyNotified.has(r.id)) {
+      alreadyNotified.add(r.id);
+      localStorage.setItem('notified', JSON.stringify([...alreadyNotified].slice(-200)));
+      if ('Notification' in window && Notification.permission === 'granted') {
+        new Notification('⏰ ' + r.text, { body: r.when, tag: r.id });
+      }
+    }
+  }
+  $('reminder-inbox').hidden = inbox.length === 0;
+
+  const list = $('reminder-list');
+  list.replaceChildren();
+  for (const r of upcoming.filter((x) => x.status === 'pending')) {
+    list.append(el('li', { className: 'row' },
+      el('span', { textContent: r.text, dir: 'auto' }),
+      el('span', { className: 'small', textContent: r.when + (r.repeat !== 'none' ? ` · ${r.repeat}` : '') })));
+  }
+  if (!list.children.length) list.append(el('li', { className: 'small', textContent: 'No upcoming reminders.' }));
+
+  $('notify-enable').hidden = !('Notification' in window) || Notification.permission !== 'default';
+}
+$('notify-enable').addEventListener('click', async () => {
+  await Notification.requestPermission();
+  refreshReminders();
+});
 
 // ---------- Google ----------
 async function refreshGoogle() {
@@ -145,6 +194,7 @@ async function chatCall(path, body) {
     $('chat-busy').hidden = true;
     $('chat-send').disabled = false;
     refreshTodos();
+    refreshReminders().catch(() => undefined);
   }
 }
 
@@ -170,6 +220,7 @@ async function refreshAll() {
   await refreshModules();
   await refreshTodos();
   await refreshGoogle().catch(() => undefined);
+  await refreshReminders().catch(() => undefined);
   try {
     renderChat(await api(`/api/chat/${AGENT}`));
   } catch {
@@ -179,3 +230,4 @@ async function refreshAll() {
 
 refreshAll();
 setInterval(refreshStatus, 15000);
+setInterval(() => refreshReminders().catch(() => undefined), 15000);

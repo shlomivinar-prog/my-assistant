@@ -7,6 +7,10 @@
     "google": {
       "settings": {},
       "enabled": true
+    },
+    "reminders": {
+      "settings": {},
+      "enabled": true
     }
   }
 }

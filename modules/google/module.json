@@ -5,6 +5,7 @@
   "requiresEnv": ["GOOGLE_CLIENT_ID", "GOOGLE_CLIENT_SECRET"],
   "defaultSettings": {
     "maxEmailChars": 8000,
-    "maxFileChars": 15000
+    "maxFileChars": 15000,
+    "addRemindersToCalendar": true
   }
 }

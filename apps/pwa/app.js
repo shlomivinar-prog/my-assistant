@@ -8,10 +8,22 @@ async function api(path, body) {
     headers: { 'content-type': 'application/json' },
     body: JSON.stringify(body),
   });
+  if (res.status === 401) {
+    location.replace('/login.html');
+    throw new Error('Please log in');
+  }
   const data = await res.json();
   if (!res.ok) throw new Error(data.error ?? res.statusText);
   return data;
 }
+
+// Lets Android "install" the app to the home screen.
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => undefined);
+
+$('logout').addEventListener('click', async () => {
+  await fetch('/api/logout', { method: 'POST' });
+  location.replace('/login.html');
+});
 
 function el(tag, props = {}, ...children) {
   const node = document.createElement(tag);

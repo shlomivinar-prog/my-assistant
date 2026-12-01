@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en" dir="auto">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>My Assistant – Log in</title>
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="icon" href="/icon.svg" type="image/svg+xml">
+  <meta name="theme-color" content="#1f2a44">
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <main style="max-width:380px;margin-top:12vh">
+    <section class="card">
+      <h2>My Assistant</h2>
+      <form id="f" style="flex-direction:column">
+        <input id="pw" type="password" placeholder="Password / סיסמה" autocomplete="current-password" required autofocus>
+        <button type="submit">Log in</button>
+      </form>
+      <p id="err" class="small" style="color:var(--bad)" hidden></p>
+    </section>
+  </main>
+  <script>
+    document.getElementById('f').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const err = document.getElementById('err');
+      err.hidden = true;
+      const res = await fetch('/api/login', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ password: document.getElementById('pw').value }),
+      });
+      if (res.ok) return location.replace('/');
+      err.textContent = (await res.json().catch(() => ({}))).error || 'Login failed';
+      err.hidden = false;
+    });
+  </script>
+</body>
+</html>

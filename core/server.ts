@@ -13,6 +13,7 @@ import { ROOT, loadModels } from './config.ts';
 import type { ModuleLoader } from './module-loader.ts';
 import type { BillingGuard } from './billing.ts';
 import type { Agent } from './agent.ts';
+import type { Auth } from './auth.ts';
 
 const PWA_DIR = join(ROOT, 'apps', 'pwa');
 const MIME: Record<string, string> = {
@@ -43,12 +44,41 @@ async function readBody(req: IncomingMessage): Promise<any> {
   return raw ? JSON.parse(raw) : {};
 }
 
-export function startServer(loader: ModuleLoader, billing: BillingGuard, agents: Map<string, Agent>, port: number) {
+export function startServer(
+  loader: ModuleLoader,
+  billing: BillingGuard,
+  agents: Map<string, Agent>,
+  auth: Auth,
+  port: number,
+  host: string,
+) {
   const server = createServer(async (req, res) => {
     const url = new URL(req.url ?? '/', 'http://localhost');
     const path = url.pathname;
     const method = req.method ?? 'GET';
+    // Basic browser protections on every response.
+    res.setHeader('x-content-type-options', 'nosniff');
+    res.setHeader('referrer-policy', 'same-origin');
+    res.setHeader('x-frame-options', 'DENY');
     try {
+      // ----- login gate: everything except the login page and a few static files needs a login -----
+      if (path === '/api/health') return sendJson(res, 200, { ok: true });
+      if (path === '/api/login' && method === 'POST') {
+        const result = auth.login(req, (await readBody(req)).password);
+        if (result.error) return sendJson(res, 401, { error: result.error });
+        if (result.cookie) res.setHeader('set-cookie', result.cookie);
+        return sendJson(res, 200, { ok: true });
+      }
+      if (path === '/api/logout' && method === 'POST') {
+        res.setHeader('set-cookie', auth.logoutCookie());
+        return sendJson(res, 200, { ok: true });
+      }
+      if (!auth.isPublic(path) && !auth.isLoggedIn(req)) {
+        if (path.startsWith('/api/')) return sendJson(res, 401, { error: 'Please log in' });
+        res.writeHead(302, { location: '/login.html' });
+        return res.end();
+      }
+
       if (path === '/api/status') {
         return sendJson(res, 200, { ok: true, billing: billing.state, models: await loadModels(), agents: [...agents.keys()] });
       }
@@ -115,7 +145,9 @@ export function startServer(loader: ModuleLoader, billing: BillingGuard, agents:
       sendJson(res, 500, { error: String((err as Error)?.message ?? err) });
     }
   });
-  // Only reachable from this PC for now. Going online happens through Railway later.
-  server.listen(port, '127.0.0.1', () => console.log(`[server] app running at http://localhost:${port}`));
+  // host 127.0.0.1 = only this PC can reach it. Online (Railway) uses HOST=0.0.0.0.
+  server.listen(port, host, () =>
+    console.log(`[server] app running at http://localhost:${port}${auth.enabled ? ' (login required)' : ' (no password set - this PC only)'}`),
+  );
   return server;
 }

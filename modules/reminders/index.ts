@@ -175,6 +175,12 @@ const mod: AssistantModule = {
     ctx.route('POST', 'snooze', (r) => wrap(() => snooze(r.body.id, Number(r.body.minutes ?? 10))));
     ctx.route('POST', 'add', (r) => wrap(() => add(r.body.text, r.body.when, r.body.in_minutes, r.body.repeat)));
 
+    // Only ONE copy of the app should fire reminders. When the online copy runs,
+    // set SCHEDULER=off in the PC's .env so reminders don't go off twice.
+    if (process.env.SCHEDULER === 'off') {
+      ctx.log('clock is off (SCHEDULER=off) - reminders fire from the online copy');
+      return;
+    }
     const every = Math.max(5, Number(ctx.settings.checkEverySeconds ?? 15)) * 1000;
     await tick(); // catch up on anything missed while the app was off
     timer = setInterval(() => tick().catch((e) => ctx.log('clock error:', (e as Error).message)), every);

@@ -10,6 +10,7 @@ import { startServer } from './server.ts';
 import { Agent } from './agent.ts';
 import { scopedStorage, type Storage } from './storage.ts';
 import { SupabaseStorage } from './storage-supabase.ts';
+import { Auth } from './auth.ts';
 
 const bus = new EventBus();
 // Storage: Supabase (cloud) when its keys are in .env, otherwise local files.
@@ -41,8 +42,20 @@ agents.set('vanessa', new Agent('vanessa', 'vanessa', loader, billing, scopedSto
 
 if (!process.env.ANTHROPIC_API_KEY) console.warn('[core] ANTHROPIC_API_KEY is missing in .env - chat will not work.');
 
+// Login. Online (HOST is not this PC only) the app refuses to start without a password.
+const host = process.env.HOST ?? '127.0.0.1';
+const auth = new Auth(process.env.APP_PASSWORD);
+const localOnly = host === '127.0.0.1' || host === 'localhost' || host === '::1';
+if (!auth.enabled && !localOnly) {
+  console.error('[core] APP_PASSWORD is not set. Refusing to go online without a login.');
+  process.exit(1);
+}
+if (auth.enabled && process.env.APP_PASSWORD!.length < 10) {
+  console.warn('[core] APP_PASSWORD is short - use at least 10 characters.');
+}
+
 await loader.startAll();
-const server = startServer(loader, billing, agents, Number(process.env.PORT ?? 3000));
+const server = startServer(loader, billing, agents, auth, Number(process.env.PORT ?? 3000), host);
 
 // Ctrl + C -> stop every module cleanly, then exit.
 let stopping = false;

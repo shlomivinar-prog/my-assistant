@@ -78,13 +78,25 @@ export function startServer(loader: ModuleLoader, billing: BillingGuard, agents:
         await loader.setEnabled(toggle[1], !!body.enabled);
         return sendJson(res, 200, await loader.list());
       }
+      // /api/m/<module>/<path>  -> module route "<path>"
+      // /auth/<module>/<path>   -> module route "auth/<path>"  (login redirects, e.g. Google)
       const modRoute = path.match(/^\/api\/m\/([a-z0-9-]+)\/(.+)$/);
-      if (modRoute) {
-        const handler = loader.route(modRoute[1], method, modRoute[2]);
+      const authRoute = path.match(/^\/auth\/([a-z0-9-]+)\/(.+)$/);
+      const target = modRoute ? { mod: modRoute[1], sub: modRoute[2] } : authRoute ? { mod: authRoute[1], sub: `auth/${authRoute[2]}` } : null;
+      if (target) {
+        const handler = loader.route(target.mod, method, target.sub);
         if (!handler) return sendJson(res, 404, { error: 'Module is off or has no such route' });
         const body = method === 'GET' ? {} : await readBody(req);
-        const out = await handler({ method, path: modRoute[2], query: url.searchParams, body });
-        return sendJson(res, out.status ?? 200, out.body);
+        const out = await handler({ method, path: target.sub, query: url.searchParams, body });
+        if (out.redirect) {
+          res.writeHead(302, { location: out.redirect });
+          return res.end();
+        }
+        if (out.html !== undefined) {
+          res.writeHead(out.status ?? 200, { 'content-type': 'text/html; charset=utf-8' });
+          return res.end(out.html);
+        }
+        return sendJson(res, out.status ?? 200, out.body ?? null);
       }
       if (path.startsWith('/api/')) return sendJson(res, 404, { error: 'Not found' });
 

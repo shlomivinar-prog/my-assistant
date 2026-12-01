@@ -43,3 +43,4 @@ input[type="checkbox"] { width: 20px; height: 20px; }
 .msg.assistant { align-self: flex-start; background: var(--bg); border: 1px solid var(--border); }
 .msg.notice { align-self: center; font-size: 0.8rem; color: var(--muted); background: transparent; }
 .pending { display: flex; justify-content: space-between; gap: 10px; align-items: center; background: #fff4e5; color: #7a4a00; border: 1px solid #f5c27a; border-radius: 10px; padding: 10px; margin-bottom: 10px; font-size: 0.9rem; }
+a.button { display: inline-block; padding: 8px 14px; border-radius: 8px; background: var(--accent); color: #fff; text-decoration: none; }

@@ -1,0 +1,10 @@
+{
+  "name": "google",
+  "version": "0.1.0",
+  "description": "Gmail, Google Drive and Google Calendar access for Vanessa.",
+  "requiresEnv": ["GOOGLE_CLIENT_ID", "GOOGLE_CLIENT_SECRET"],
+  "defaultSettings": {
+    "maxEmailChars": 8000,
+    "maxFileChars": 15000
+  }
+}

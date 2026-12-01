@@ -24,7 +24,11 @@ export interface RouteRequest {
 }
 export interface RouteResponse {
   status?: number;
-  body: unknown;
+  body?: unknown;
+  /** Send the browser to another address (used for logins like Google's). */
+  redirect?: string;
+  /** Show a small HTML page instead of JSON. */
+  html?: string;
 }
 export type RouteHandler = (req: RouteRequest) => Promise<RouteResponse> | RouteResponse;
 

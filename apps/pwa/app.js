@@ -56,7 +56,25 @@ async function refreshModules() {
     list.append(el('li', { className: 'row' }, info, toggle));
   }
   $('todo-card').hidden = !mods.some((m) => m.name === 'todo' && m.status === 'running');
+  $('google-card').hidden = !mods.some((m) => m.name === 'google' && m.status === 'running');
 }
+
+// ---------- Google ----------
+async function refreshGoogle() {
+  if ($('google-card').hidden) return;
+  const s = await api('/api/m/google/status');
+  $('google-state').textContent = s.connected ? 'connected' : 'not connected';
+  $('google-state').className = 'pill ' + (s.connected ? 'ok' : 'warn');
+  $('google-info').textContent = s.connected
+    ? `Vanessa can use Gmail, Drive and Calendar for ${s.email ?? 'your account'}. Sending email always asks you first.`
+    : 'Connect your Google account so Vanessa can read your email, files and calendar.';
+  $('google-connect').hidden = s.connected;
+  $('google-disconnect').hidden = !s.connected;
+}
+$('google-disconnect').addEventListener('click', async () => {
+  await api('/api/m/google/disconnect', {});
+  refreshGoogle();
+});
 
 // ---------- to-do ----------
 async function refreshTodos() {
@@ -151,6 +169,7 @@ async function refreshAll() {
   await refreshStatus();
   await refreshModules();
   await refreshTodos();
+  await refreshGoogle().catch(() => undefined);
   try {
     renderChat(await api(`/api/chat/${AGENT}`));
   } catch {

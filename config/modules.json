@@ -3,6 +3,10 @@
     "todo": {
       "settings": {},
       "enabled": true
+    },
+    "google": {
+      "settings": {},
+      "enabled": true
     }
   }
 }

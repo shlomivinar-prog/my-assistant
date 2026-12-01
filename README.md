@@ -10,7 +10,7 @@ Status: **Phase 1 started**. Core, modules, to-do and chat with Vanessa work. Va
 
 ```
 cd C:\Users\User\my-assistant
-npm start
+npm.cmd start
 ```
 Then open **http://localhost:3000** in Chrome. Stop it with **Ctrl + C**.
 

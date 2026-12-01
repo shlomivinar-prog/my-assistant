@@ -1,0 +1,10 @@
+{
+  "name": "push",
+  "version": "0.1.0",
+  "description": "Phone and PC notifications, even when the app is closed (reminders, 'credit ran out').",
+  "requiresEnv": [],
+  "defaultSettings": {
+    "notifyReminders": true,
+    "notifyBillingPaused": true
+  }
+}

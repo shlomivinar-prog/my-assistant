@@ -97,9 +97,7 @@ async function refreshReminders() {
     if (!alreadyNotified.has(r.id)) {
       alreadyNotified.add(r.id);
       localStorage.setItem('notified', JSON.stringify([...alreadyNotified].slice(-200)));
-      if ('Notification' in window && Notification.permission === 'granted') {
-        new Notification('⏰ ' + r.text, { body: r.when, tag: r.id });
-      }
+      // The system notification itself now comes from the push module (works with the app closed).
     }
   }
   $('reminder-inbox').hidden = inbox.length === 0;
@@ -113,11 +111,58 @@ async function refreshReminders() {
   }
   if (!list.children.length) list.append(el('li', { className: 'small', textContent: 'No upcoming reminders.' }));
 
-  $('notify-enable').hidden = !('Notification' in window) || Notification.permission !== 'default';
+  await refreshPushButtons();
 }
+
+// ---------- push notifications (this device) ----------
+const pushSupported = () => 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+
+async function currentPushSub() {
+  if (!pushSupported()) return null;
+  const reg = await navigator.serviceWorker.ready;
+  return reg.pushManager.getSubscription();
+}
+
+async function refreshPushButtons() {
+  if (!pushSupported()) {
+    $('notify-enable').hidden = true;
+    $('notify-test').hidden = true;
+    return;
+  }
+  const sub = await currentPushSub();
+  const on = !!sub && Notification.permission === 'granted';
+  $('notify-enable').hidden = on || Notification.permission === 'denied';
+  $('notify-test').hidden = !on;
+  $('notify-blocked').hidden = Notification.permission !== 'denied';
+}
+
+function base64UrlToBytes(s) {
+  const pad = '='.repeat((4 - (s.length % 4)) % 4);
+  const raw = atob((s + pad).replace(/-/g, '+').replace(/_/g, '/'));
+  return Uint8Array.from(raw, (c) => c.charCodeAt(0));
+}
+
 $('notify-enable').addEventListener('click', async () => {
-  await Notification.requestPermission();
-  refreshReminders();
+  try {
+    if ((await Notification.requestPermission()) !== 'granted') return refreshPushButtons();
+    const { publicKey } = await api('/api/m/push/public-key');
+    const reg = await navigator.serviceWorker.ready;
+    const sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: base64UrlToBytes(publicKey) });
+    const label = /Android/i.test(navigator.userAgent) ? 'Android phone' : /Windows/i.test(navigator.userAgent) ? 'Windows PC' : 'Device';
+    await api('/api/m/push/subscribe', { subscription: sub.toJSON(), label });
+    alertBox('Notifications are on for this device.');
+  } catch (e) {
+    alertBox('Could not turn on notifications: ' + e.message);
+  }
+  refreshPushButtons();
+});
+$('notify-test').addEventListener('click', async () => {
+  try {
+    const r = await api('/api/m/push/test', {});
+    alertBox(`Test sent to ${r.sent} device(s).`);
+  } catch (e) {
+    alertBox(e.message);
+  }
 });
 
 // ---------- Google ----------

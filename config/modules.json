@@ -11,6 +11,10 @@
     "reminders": {
       "settings": {},
       "enabled": true
+    },
+    "push": {
+      "settings": {},
+      "enabled": true
     }
   }
 }

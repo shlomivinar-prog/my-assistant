@@ -32,8 +32,12 @@
     <section class="card" id="reminders-card" hidden>
       <div class="row head">
         <h2>Upcoming reminders</h2>
-        <button id="notify-enable" class="ghost" type="button" hidden>Turn on notifications</button>
+        <span>
+          <button id="notify-enable" type="button" hidden>Turn on notifications</button>
+          <button id="notify-test" class="ghost" type="button" hidden>Send test</button>
+        </span>
       </div>
+      <p id="notify-blocked" class="small" hidden>Notifications are blocked for this site. Allow them in the browser's site settings (🔒 next to the address).</p>
       <ul id="reminder-list"></ul>
       <p class="small">Ask Vanessa: "remind me tomorrow at 9 to call the bank" / "תזכירי לי בעוד 20 דקות".</p>
     </section>

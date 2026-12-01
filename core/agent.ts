@@ -203,17 +203,24 @@ export class Agent {
       description: t.needsApproval ? `${t.description} (The user is asked to approve before this runs.)` : t.description,
       input_schema: t.input_schema as Anthropic.Beta.BetaTool.InputSchema,
     }));
-    return this.#client.beta.messages.create({
+    const response = await this.#client.beta.messages.create({
       model,
       max_tokens: MAX_TOKENS,
       system,
       messages,
       ...(tools.length ? { tools } : {}),
       cache_control: { type: 'ephemeral' },
+      // Claude's hidden reasoning is tied to the exact tools + personality it was made with.
+      // Switching a module on/off (or editing config/agents/*.md) changes those, so instead of
+      // refusing the request, the API drops the outdated reasoning and carries on.
+      thinking: { type: 'adaptive', block_binding: { prefix_mismatch_behavior: 'drop_block' } },
       // If the main model declines a request, the API retries on a suitable fallback model.
-      betas: ['server-side-fallback-2026-07-01'],
+      betas: ['server-side-fallback-2026-07-01', 'thinking-binding-controls-2026-08-01'],
       fallbacks: 'default',
     });
+    const dropped = (response.input_transformations ?? []).filter((t) => t.type === 'thinking_dropped');
+    if (dropped.length) console.log(`[agent:${this.name}] dropped ${dropped.length} outdated reasoning block(s) (tools or personality changed)`);
+    return response;
   }
 
   async #runTool(id: string, name: string, input: unknown): Promise<ToolResult> {

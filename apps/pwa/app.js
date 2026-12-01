@@ -95,10 +95,67 @@ function alertBox(msg) {
   setTimeout(() => b.remove(), 5000);
 }
 
+// ---------- chat with Vanessa ----------
+const AGENT = 'vanessa';
+
+function renderChat(view) {
+  const log = $('chat-log');
+  log.replaceChildren();
+  for (const m of view.log) {
+    log.append(el('li', { className: 'msg ' + m.role, textContent: m.text, dir: 'auto' }));
+  }
+  if (!view.log.length) log.append(el('li', { className: 'small', textContent: 'Say hi to Vanessa. Try: "add buy milk to my shopping list".' }));
+  log.scrollTop = log.scrollHeight;
+
+  const pending = view.pending ?? [];
+  $('chat-pending').hidden = pending.length === 0;
+  $('chat-pending-text').textContent = pending.length
+    ? 'Vanessa wants to: ' + pending.map((p) => `${p.name} ${JSON.stringify(p.input)}`).join('; ')
+    : '';
+  const paused = view.billing?.status === 'paused';
+  $('billing-banner').hidden = !paused;
+}
+
+async function chatCall(path, body) {
+  $('chat-busy').hidden = false;
+  $('chat-send').disabled = true;
+  try {
+    renderChat(await api(path, body));
+  } catch (e) {
+    alertBox(e.message);
+  } finally {
+    $('chat-busy').hidden = true;
+    $('chat-send').disabled = false;
+    refreshTodos();
+  }
+}
+
+$('chat-form').addEventListener('submit', (e) => {
+  e.preventDefault();
+  const input = $('chat-text');
+  const text = input.value;
+  input.value = '';
+  // Show your message right away while Vanessa thinks.
+  $('chat-log').append(el('li', { className: 'msg user', textContent: text, dir: 'auto' }));
+  chatCall(`/api/chat/${AGENT}`, { text });
+});
+$('chat-approve').addEventListener('click', () => chatCall(`/api/chat/${AGENT}/decision`, { approve: true }));
+$('chat-decline').addEventListener('click', () => chatCall(`/api/chat/${AGENT}/decision`, { approve: false }));
+$('chat-reset').addEventListener('click', () => chatCall(`/api/chat/${AGENT}/reset`, {}));
+$('billing-resume').addEventListener('click', async () => {
+  await api('/api/billing/resume', {});
+  refreshStatus();
+});
+
 async function refreshAll() {
   await refreshStatus();
   await refreshModules();
   await refreshTodos();
+  try {
+    renderChat(await api(`/api/chat/${AGENT}`));
+  } catch {
+    /* chat not available */
+  }
 }
 
 refreshAll();

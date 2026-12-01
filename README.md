@@ -4,7 +4,7 @@ A personal AI assistant with two "masters":
 - **Vanessa**: assistant (messages, reminders, calls, to-do lists, Gmail/Drive, PC control)
 - **Mark**: project manager who opens and closes AI "divisions" (marketing, creative...)
 
-Status: **skeleton**. The core, module system and to-do module work. The AI isn't connected yet (Phase 1).
+Status: **Phase 1 started**. Core, modules, to-do and chat with Vanessa work. Vanessa's personality is in `config/agents/vanessa.md`.
 
 ## Start it
 

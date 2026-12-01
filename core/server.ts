@@ -12,6 +12,7 @@ import { join, normalize, extname, sep } from 'node:path';
 import { ROOT, loadModels } from './config.ts';
 import type { ModuleLoader } from './module-loader.ts';
 import type { BillingGuard } from './billing.ts';
+import type { Agent } from './agent.ts';
 
 const PWA_DIR = join(ROOT, 'apps', 'pwa');
 const MIME: Record<string, string> = {
@@ -42,14 +43,31 @@ async function readBody(req: IncomingMessage): Promise<any> {
   return raw ? JSON.parse(raw) : {};
 }
 
-export function startServer(loader: ModuleLoader, billing: BillingGuard, port: number) {
+export function startServer(loader: ModuleLoader, billing: BillingGuard, agents: Map<string, Agent>, port: number) {
   const server = createServer(async (req, res) => {
     const url = new URL(req.url ?? '/', 'http://localhost');
     const path = url.pathname;
     const method = req.method ?? 'GET';
     try {
       if (path === '/api/status') {
-        return sendJson(res, 200, { ok: true, billing: billing.state, models: await loadModels() });
+        return sendJson(res, 200, { ok: true, billing: billing.state, models: await loadModels(), agents: [...agents.keys()] });
+      }
+      if (path === '/api/billing/resume' && method === 'POST') {
+        await billing.resume();
+        return sendJson(res, 200, { billing: billing.state });
+      }
+      // Chat:  GET /api/chat/vanessa  |  POST .../vanessa {text}  |  POST .../vanessa/decision {approve}  |  POST .../vanessa/reset
+      const chat = path.match(/^\/api\/chat\/([a-z0-9-]+)(?:\/(decision|reset))?$/);
+      if (chat) {
+        const agent = agents.get(chat[1]);
+        if (!agent) return sendJson(res, 404, { error: `No agent named "${chat[1]}"` });
+        if (method === 'GET' && !chat[2]) return sendJson(res, 200, await agent.view());
+        if (method === 'POST') {
+          const body = await readBody(req);
+          if (chat[2] === 'decision') return sendJson(res, 200, await agent.decide(body.approve === true));
+          if (chat[2] === 'reset') return sendJson(res, 200, await agent.reset());
+          return sendJson(res, 200, await agent.send(body.text));
+        }
       }
       if (path === '/api/modules' && method === 'GET') {
         return sendJson(res, 200, await loader.list());

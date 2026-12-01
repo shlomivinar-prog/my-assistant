@@ -17,7 +17,8 @@
 
   <main>
     <section id="billing-banner" class="banner" hidden>
-      AI is paused: the API credit is empty. Top up in the Anthropic Console and it will continue.
+      AI is paused: the API credit is empty. Top up in the Anthropic Console, then
+      <button id="billing-resume" type="button">I topped up</button>
     </section>
 
     <section class="card" id="todo-card" hidden>
@@ -36,9 +37,24 @@
       <ul id="module-list"></ul>
     </section>
 
-    <section class="card">
-      <h2>Chat with Vanessa</h2>
-      <p class="small">Coming in Phase 1, once the Claude connection is added.</p>
+    <section class="card" id="chat-card">
+      <div class="row head">
+        <h2>Vanessa</h2>
+        <button id="chat-reset" class="ghost" type="button">New chat</button>
+      </div>
+      <ul id="chat-log" class="chat"></ul>
+      <div id="chat-pending" class="pending" hidden>
+        <div id="chat-pending-text"></div>
+        <div>
+          <button id="chat-approve" type="button">Approve</button>
+          <button id="chat-decline" class="ghost" type="button">Decline</button>
+        </div>
+      </div>
+      <form id="chat-form">
+        <input id="chat-text" dir="auto" placeholder="Message Vanessa… / כתוב לוונסה…" autocomplete="off" required>
+        <button type="submit" id="chat-send">Send</button>
+      </form>
+      <div id="chat-busy" class="small" hidden>Vanessa is thinking…</div>
     </section>
   </main>
 

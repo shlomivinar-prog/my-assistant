@@ -3,8 +3,7 @@
 // the app PAUSES (saves state, tells you) instead of crashing. After you top up,
 // resume() - or the automatic re-check - continues where it stopped.
 //
-// Phase 1 wires the real Claude calls through this. The exact error the API returns
-// for an empty balance gets verified against Anthropic's docs then.
+// The Claude API reports an empty balance as HTTP 402 with error type "billing_error".
 
 import type { EventBus } from './events.ts';
 
@@ -23,10 +22,10 @@ export class BillingGuard {
     return this.#state;
   }
 
-  /** Does this error look like "your credit balance is too low"? */
+  /** Is this the API's "billing problem / credit empty" error (HTTP 402, type billing_error)? */
   static looksLikeCreditError(err: unknown): boolean {
-    const msg = String((err as { message?: string })?.message ?? err).toLowerCase();
-    return msg.includes('credit balance') || msg.includes('insufficient credit');
+    const e = err as { status?: number; type?: string } | null;
+    return e?.status === 402 || e?.type === 'billing_error';
   }
 
   async pause(reason: string): Promise<void> {

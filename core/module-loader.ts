@@ -135,6 +135,11 @@ export class ModuleLoader {
     return [...this.#running.values()].flatMap((r) => r.mod.tools ?? []);
   }
 
+  /** Look up one tool by name (only from running modules). */
+  tool(name: string): ToolDefinition | undefined {
+    return this.tools().find((t) => t.name === name);
+  }
+
   route(moduleName: string, method: string, path: string): RouteHandler | undefined {
     return this.#running.get(moduleName)?.routes.get(`${method.toUpperCase()} ${path}`);
   }

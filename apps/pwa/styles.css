@@ -36,3 +36,10 @@ input[type="checkbox"] { width: 20px; height: 20px; }
 .pill.warn { background: #fff4e5; color: var(--warn); }
 .pill.bad { background: #fde8e6; color: var(--bad); }
 .done { text-decoration: line-through; color: var(--muted); }
+.row.head { border-bottom: 0; padding-top: 0; }
+.chat { max-height: 55vh; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; margin-bottom: 10px; }
+.msg { padding: 8px 12px; border-radius: 14px; max-width: 85%; white-space: pre-wrap; line-height: 1.4; }
+.msg.user { align-self: flex-end; background: var(--accent); color: #fff; }
+.msg.assistant { align-self: flex-start; background: var(--bg); border: 1px solid var(--border); }
+.msg.notice { align-self: center; font-size: 0.8rem; color: var(--muted); background: transparent; }
+.pending { display: flex; justify-content: space-between; gap: 10px; align-items: center; background: #fff4e5; color: #7a4a00; border: 1px solid #f5c27a; border-radius: 10px; padding: 10px; margin-bottom: 10px; font-size: 0.9rem; }
